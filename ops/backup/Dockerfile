@@ -1,6 +1,7 @@
 FROM postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
 
 RUN apt-get update && \
+    apt-get upgrade --yes && \
     apt-get install --yes --no-install-recommends ca-certificates restic && \
     rm -rf /var/lib/apt/lists/* && \
     install -d -o postgres -g postgres /var/backups/postgres

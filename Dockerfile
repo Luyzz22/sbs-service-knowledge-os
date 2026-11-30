@@ -1,13 +1,15 @@
 # syntax=docker/dockerfile:1.7
 
-FROM python:3.11-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39 AS builder
+FROM python:3.11.18-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1 AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
     VIRTUAL_ENV=/opt/venv
 ENV PATH="${VIRTUAL_ENV}/bin:${PATH}"
 
+# Apply available Debian security fixes before installing runtime/build packages.
 RUN apt-get update && \
+    apt-get upgrade --yes && \
     apt-get install --yes --no-install-recommends build-essential && \
     rm -rf /var/lib/apt/lists/*
 
@@ -22,7 +24,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
 COPY ops/scripts/set-document-language.py ./
 RUN python set-document-language.py de
 
-FROM python:3.11-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b39 AS runtime
+FROM python:3.11.18-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1 AS runtime
 
 ENV DEBIAN_FRONTEND=noninteractive \
     HOME=/tmp \
@@ -35,7 +37,9 @@ ENV DEBIAN_FRONTEND=noninteractive \
     STREAMLIT_SERVER_HEADLESS=true \
     STREAMLIT_SERVER_PORT=8501
 
+# Apply available Debian security fixes before installing runtime/build packages.
 RUN apt-get update && \
+    apt-get upgrade --yes && \
     apt-get install --yes --no-install-recommends \
         ca-certificates \
         curl && \
