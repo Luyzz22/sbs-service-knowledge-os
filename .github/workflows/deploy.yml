@@ -93,6 +93,11 @@ jobs:
           docker run --rm --entrypoint python hydraulikdoc:${GITHUB_SHA}
           -c "import openai, psycopg, streamlit; import hydraulikdoc.ui; print('runtime-imports-ok')"
 
+      - name: Build and verify PostgreSQL backup client
+        run: |
+          docker build --tag hydraulikdoc-backup:${GITHUB_SHA} ops/backup
+          docker run --rm --entrypoint pg_dump hydraulikdoc-backup:${GITHUB_SHA} --version
+
       # With SARIF output trivy-action drops the severity filter unless limit-severities-for-sarif is set,
       # so the full report and the HIGH/CRITICAL gate run as separate steps.
       - name: Scan image filesystem
@@ -107,7 +112,7 @@ jobs:
 
       - name: Upload scan result
         if: always() && hashFiles('trivy-results.sarif') != ''
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: trivy-results.sarif
 
@@ -127,7 +132,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:17.10-bookworm@sha256:9b18b78397054fce88a9552e9d5a3ad5bb7fd258c5b3cc1c5028e46373d6ea8f
+        image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
         env:
           POSTGRES_DB: hydraulikdoc
           POSTGRES_PASSWORD: integration-admin-only
@@ -193,7 +198,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Azure login through GitHub OIDC
-        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
