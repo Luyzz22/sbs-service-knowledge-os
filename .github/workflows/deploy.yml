@@ -107,13 +107,30 @@ jobs:
             test "$result" -eq 64
           '
 
+      - name: Verify encrypted backup and restore without external storage
+        run: |
+          docker run --rm --network none --entrypoint sh hydraulikdoc-backup:${GITHUB_SHA} -ec '
+            scratch="$(mktemp -d)"
+            export RESTIC_REPOSITORY="$scratch/repository"
+            export RESTIC_PASSWORD="synthetic-ci-only-backup-passphrase"
+            mkdir "$scratch/source"
+            printf "synthetic backup control\n" > "$scratch/source/control.txt"
+            restic init --repository-version 2
+            restic backup --tag postgres --tag database:synthetic "$scratch/source"
+            restic snapshots --json
+            restic forget --tag postgres --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --prune
+            restic check --read-data
+            restic restore latest --target "$scratch/restore"
+            cmp "$scratch/source/control.txt" "$scratch/restore$scratch/source/control.txt"
+          '
+
       # With SARIF output trivy-action drops the severity filter unless limit-severities-for-sarif is set,
       # so the full report and the HIGH/CRITICAL gate run as separate steps.
       - name: Scan image filesystem
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: hydraulikdoc:${{ github.sha }}
-          version: v0.70.0
+          version: v0.76.2
           format: sarif
           output: trivy-results.sarif
           ignore-unfixed: true
@@ -129,7 +146,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: hydraulikdoc:${{ github.sha }}
-          version: v0.70.0
+          version: v0.76.2
           skip-setup-trivy: true
           format: table
           severity: HIGH,CRITICAL
@@ -140,7 +157,7 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: hydraulikdoc-backup:${{ github.sha }}
-          version: v0.70.0
+          version: v0.76.2
           skip-setup-trivy: true
           format: table
           severity: HIGH,CRITICAL
