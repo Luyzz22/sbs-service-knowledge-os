@@ -111,7 +111,6 @@ jobs:
         run: |
           docker run --rm --network none --entrypoint sh hydraulikdoc-backup:${GITHUB_SHA} -ec '
             scratch="$(mktemp -d)"
-            trap '''rm -rf -- "$scratch"''' EXIT
             export RESTIC_REPOSITORY="$scratch/repository"
             export RESTIC_PASSWORD="synthetic-ci-only-backup-passphrase"
             mkdir "$scratch/source"
