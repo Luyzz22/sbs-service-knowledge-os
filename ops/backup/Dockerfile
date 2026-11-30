@@ -6,6 +6,10 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/* && \
     install -d -o postgres -g postgres /var/backups/postgres
 
+# This client runs directly as postgres and never initializes a database server.
+# Remove the unused privilege-switcher and server entrypoint inherited from postgres.
+RUN rm -f /usr/local/bin/gosu /usr/local/bin/docker-entrypoint.sh
+
 COPY ops/scripts/backup-postgres.sh /usr/local/bin/backup-postgres
 COPY ops/scripts/backup-loop.sh /usr/local/bin/backup-loop
 

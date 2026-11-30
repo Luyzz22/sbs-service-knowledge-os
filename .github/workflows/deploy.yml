@@ -97,6 +97,15 @@ jobs:
         run: |
           docker build --file ops/backup/Dockerfile --tag hydraulikdoc-backup:${GITHUB_SHA} .
           docker run --rm --entrypoint pg_dump hydraulikdoc-backup:${GITHUB_SHA} --version
+          docker run --rm --entrypoint restic hydraulikdoc-backup:${GITHUB_SHA} version
+          docker run --rm --entrypoint sh hydraulikdoc-backup:${GITHUB_SHA} -ec '
+            test "$(id -u)" -ne 0
+            test ! -e /usr/local/bin/gosu
+            set +e
+            /usr/local/bin/backup-postgres
+            result=$?
+            test "$result" -eq 64
+          '
 
       # With SARIF output trivy-action drops the severity filter unless limit-severities-for-sarif is set,
       # so the full report and the HIGH/CRITICAL gate run as separate steps.
