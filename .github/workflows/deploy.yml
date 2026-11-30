@@ -95,7 +95,7 @@ jobs:
 
       - name: Build and verify PostgreSQL backup client
         run: |
-          docker build --tag hydraulikdoc-backup:${GITHUB_SHA} ops/backup
+          docker build --file ops/backup/Dockerfile --tag hydraulikdoc-backup:${GITHUB_SHA} .
           docker run --rm --entrypoint pg_dump hydraulikdoc-backup:${GITHUB_SHA} --version
 
       # With SARIF output trivy-action drops the severity filter unless limit-severities-for-sarif is set,
